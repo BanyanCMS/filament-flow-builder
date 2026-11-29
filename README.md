@@ -396,6 +396,26 @@ Read-only helpers: `stepTypes()`, `stepType($key)`, `conditionTypes()`, `conditi
 |---|---|---|---|
 | `ApprovalStep` | `approval` | `approvers` (from `approvers()`), `rule` (`any`, `all` or `count`), `count`; takes a reminder | Approve (next), Request changes (back to the start) |
 | `ParallelApprovalStep` | `parallel-approval` | `teams` (from `teams()`; starts with the first two) | All teams approve (next), Request changes (back to the start) |
+| `BranchStep` | `branch` | None: its condition (`when`, shown as **If**) is its test. Its two paths are in `branches` | None: it takes the **Yes** path when the condition holds, else **No** |
+
+### If / else (branches)
+
+Add `BranchStep::class` to `stepTypeClasses()` to offer **If / else** in the "+" menu (it needs at
+least one condition type). The canvas draws the branch card with its **Yes** and **No** paths side
+by side. Each path has its own "+" rows, and steps can be added to it or dragged in and out of it.
+Both paths go on with the steps after the branch, and branches can nest (up to `Step::MAX_DEPTH`).
+
+- `Flow::sequence()` lists every step in running order as a `PlacedStep`, with the branch paths it
+  sits on (`guards`). `PlacedStep::offPath($decisions)` says whether the branch decisions so far
+  rule it out. `Flow::all()` is the same list without the guards.
+- `BranchStep::decide($step, $definition, $context)` returns `yes` or `no`. A branch without a usable
+  condition takes **Yes**, so a broken condition never hides the first path. The validator still
+  refuses a branch without a condition.
+- Lanes address the lists of steps: `""` is the flow, `"<branch id>:yes"` and `":no"` are paths.
+  `insert()`, `move()`, `stepsIn()`, `laneOf()` and `hasLane()` take them. `find()`, `replace()` and
+  `remove()` search the whole tree; removing a branch removes its paths.
+- `FlowRunner` and the test mode follow the path taken. While testing, the path not taken fades and
+  its steps say why they are skipped. `StepTrace::$path` holds the branch's decision.
 
 ### Your own
 
@@ -655,6 +675,15 @@ This is what the field saves and what `Flow::fromArray()` reads. It is plain JSO
       "reminder_days": 2
     },
     {
+      "id": "step_b7r4n2c9hx",
+      "type": "branch",
+      "name": "Big purchase?",
+      "settings": {},
+      "when": { "type": "value", "settings": { "field": "amount", "operator": "greater_than", "value": "10000" } },
+      "reminder_days": null,
+      "branches": { "yes": [ { "id": "step_cfo1", "type": "approval", "name": "CFO", "settings": {}, "when": null, "reminder_days": null } ], "no": [] }
+    },
+    {
       "id": "step_p0w8e7r6ty",
       "type": "approval",
       "name": "Director approval",
@@ -858,7 +887,8 @@ The workbench panel (`workbench/`) uses the `PurchaseFlow` and `BudgetCheckStep`
 1. **M1: the plugin.** ✅ Data, field, canvas, drag, conditions, validator, runner, events, three languages.
 2. **M2: Banyan runs on it.** ✅ Parallel review, presets, reminders, flow settings, "Test it as…", the host trait. Banyan's *Settings → Workflows* uses the plugin.
 3. **M2.5: richer testing.** ✅ Test mode on the canvas with decisions, explanations, warnings and the host's context.
-4. **M3: release.** A Packagist release and more built-in step types if useful (for example notify-only).
+4. **M2.6: branches.** ✅ If / else with a path per answer, nested branches, drag between paths, test mode and runner follow the path.
+5. **M3: release.** A Packagist release and more built-in step types if useful (for example notify-only).
 
 ## Licence
 

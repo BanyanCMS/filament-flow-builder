@@ -111,4 +111,14 @@ return [
             'stuck' => 'Waits here',
         ],
     ],
+    'branch' => [
+        'label' => 'If / else',
+        'description' => 'Split the flow in two: a "Yes" path and a "No" path, each with its own steps.',
+        'if' => 'If',
+        'if_help' => 'When this holds the item takes the "Yes" path, otherwise the "No" path. Both go on with the steps after the branch.',
+        'choose' => 'Choose a condition',
+        'no_condition' => 'Choose what decides the path.',
+        'empty' => 'No steps: goes straight on',
+        'other_path' => 'on the :path path of :branch, which was not taken',
+    ],
 ];

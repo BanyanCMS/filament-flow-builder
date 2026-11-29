@@ -13,6 +13,7 @@ use Banyan\FilamentFlowBuilder\Data\StepPreset;
 use Banyan\FilamentFlowBuilder\Definitions\FlowDefinition;
 use Banyan\FilamentFlowBuilder\Definitions\FlowDefinitionRegistry;
 use Banyan\FilamentFlowBuilder\DryRun\Simulation;
+use Banyan\FilamentFlowBuilder\Steps\BranchStep;
 use Banyan\FilamentFlowBuilder\Validation\FlowValidator;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Field;
@@ -148,33 +149,38 @@ trait InteractsWithFlowBuilder
             $this->fillFlowPanel([
                 'name' => $step->name,
                 'settings' => $step->settings,
-                self::PANEL_WHEN_TYPE => $step->when->type ?? self::FLOW_ALWAYS,
+                self::PANEL_WHEN_TYPE => $step->when->type ?? ($step->isBranch() ? '' : self::FLOW_ALWAYS),
                 self::PANEL_WHEN_SETTINGS => $step->when->settings ?? [],
                 self::PANEL_REMINDER_DAYS => $step->reminderDays,
             ]);
         }
     }
 
-    /** Adds a step at a "+" (0 is right after Start), from one of its type's presets. */
-    public function insertFlowStep(int $position, string $type, string $preset = 'default'): void
+    /**
+     * Adds a step at a "+" of a lane (0 is the top of it; "" is the flow itself, "<branch id>:yes"
+     * or ":no" a branch's path), from one of its type's presets.
+     */
+    public function insertFlowStep(int $position, string $type, string $preset = 'default', string $lane = Flow::ROOT): void
     {
         $definition = $this->flowDefinition();
         $stepType = $definition->stepType($type);
         $flow = $this->currentFlow();
         $chosen = $this->findPreset($stepType?->presets($definition) ?? [], $preset);
 
-        if ($this->flowIsReadOnly() || $chosen === null) {
+        if ($this->flowIsReadOnly() || $chosen === null || ! $flow->hasLane($lane)) {
             return;
         }
 
-        if (count($flow->steps) >= $definition->maxSteps()) {
+        if (count($flow->all()) >= $definition->maxSteps()) {
             $this->flowFull($definition->maxSteps());
 
             return;
         }
 
-        $step = new Step($definition->newStepId(), $type, $chosen->name, $chosen->settings, $chosen->when, $chosen->reminderDays);
-        $this->storeFlow($flow->insert($position, $step));
+        $step = $stepType instanceof BranchStep
+            ? BranchStep::make($definition->newStepId(), $chosen->name)->with(['when' => $chosen->when?->toArray()])
+            : new Step($definition->newStepId(), $type, $chosen->name, $chosen->settings, $chosen->when, $chosen->reminderDays);
+        $this->storeFlow($flow->insert($position, $step, $lane));
         $this->selectFlowNode($step->id);
     }
 
@@ -207,11 +213,14 @@ trait InteractsWithFlowBuilder
         }
     }
 
-    /** Drops a step on a "+": it then sits before the step now at $position. */
-    public function moveFlowStep(string $id, int $position): void
+    /**
+     * Drops a step on a "+": it then sits before the step now at $position of that "+"'s lane
+     * (its own lane when none is given). A branch cannot be dropped into its own paths.
+     */
+    public function moveFlowStep(string $id, int $position, ?string $lane = null): void
     {
         if (! $this->flowIsReadOnly()) {
-            $this->storeFlow($this->currentFlow()->move($id, $position));
+            $this->storeFlow($this->currentFlow()->move($id, $position, $lane));
         }
     }
 
@@ -324,9 +333,13 @@ trait InteractsWithFlowBuilder
         }
 
         if ($conditions !== []) {
+            // A branch's condition is its test ("If"), not an "only when": it has no "Always".
+            $branch = $step->isBranch();
             $components[] = Select::make(self::PANEL_WHEN_TYPE)
-                ->label(__('flow-builder::flow.panel.when'))
-                ->options([self::FLOW_ALWAYS => __('flow-builder::flow.panel.always'), ...array_map(static fn ($c): string => $c->label(), $conditions)])
+                ->label($branch ? __('flow-builder::flow.branch.if') : __('flow-builder::flow.panel.when'))
+                ->helperText($branch ? __('flow-builder::flow.branch.if_help') : null)
+                ->options([...($branch ? [] : [self::FLOW_ALWAYS => __('flow-builder::flow.panel.always')]), ...array_map(static fn ($c): string => $c->label(), $conditions)])
+                ->placeholder($branch ? __('flow-builder::flow.branch.choose') : null)
                 ->selectablePlaceholder(false)
                 ->native(false)
                 ->live();
@@ -349,7 +362,7 @@ trait InteractsWithFlowBuilder
      *
      * @internal the canvas view uses flowCanvas(); this stays for hosts that call it
      *
-     * @return list<array{id: string, number: int, kind: string, name: string, icon: string, color: string, chips: list<string>, outcomes: list<array{label: string, tone: string}>, condition: string|null, problems: list<string>}>
+     * @return list<array<string, mixed>>
      */
     public function flowCards(): array
     {

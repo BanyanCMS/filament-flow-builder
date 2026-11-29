@@ -28,9 +28,9 @@ final readonly class Simulation
         return $this->steps[$stepId] ?? null;
     }
 
-    /** How many steps the item went through. */
+    /** How many steps the item went through (branches only choose a path; they are not counted). */
     public function passedCount(): int
     {
-        return count(array_filter($this->steps, static fn (StepTrace $trace): bool => in_array($trace->state, [StepTrace::PASSED, StepTrace::STOPPED], true)));
+        return count(array_filter($this->steps, static fn (StepTrace $trace): bool => $trace->path === null && in_array($trace->state, [StepTrace::PASSED, StepTrace::STOPPED], true)));
     }
 }

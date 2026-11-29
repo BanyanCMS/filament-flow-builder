@@ -1,5 +1,15 @@
 # Upgrading
 
+## From 0.3 to 0.4
+
+Nothing breaks for flows without branches: their JSON is unchanged.
+
+- **If / else.** Add `Steps\BranchStep::class` to `stepTypeClasses()` to offer it. A branch step stores its paths in `branches` (`{"yes": [...], "no": [...]}`).
+- **Walk the tree, not `$flow->steps`.** `$flow->steps` is still the top level only. Code that looks at every step (warnings, reports, your own runtime) should use `$flow->all()`, or `$flow->sequence()` with `PlacedStep::offPath()` to follow the path a branch takes.
+- **Runtimes of your own.** Treat a step with `isBranch()` as a decision, not a stop: `BranchStep::decide()` picks the path, and its `when` is the test, not an "only when".
+- **Livewire.** `insertFlowStep()` takes a fourth argument, the lane (`""`, `"<id>:yes"`, `"<id>:no"`). `moveFlowStep()` takes the lane as a third. Both default to the old behaviour.
+- **Canvas data.** `CanvasBuilder::cards()` items gain `first`, `last`, `final` and `paths` (for a branch: `yes` and `no`, each with `lane`, `cards` and `taken`). `StepTrace` gains `path`.
+
 ## From 0.2 to 0.3
 
 Nothing breaks; the new pieces are optional.

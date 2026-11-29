@@ -403,6 +403,96 @@ button.ffb__node:focus-visible,
     writing-mode: vertical-rl;
 }
 
+/* If / else: the paths of a branch side by side, each its own list of cards. The fork joins the
+   centres of the outer paths below the branch card; the paths meet again under the longest one. */
+.ffb__split {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    gap: 1.5rem;
+    padding-top: 1.25rem;
+}
+
+.ffb__split::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: calc(50% - 1px);
+    width: 2px;
+    height: 1.25rem;
+    background: var(--ffb-border-strong);
+}
+
+.ffb__path {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 17rem;
+    padding-top: 1.25rem;
+}
+
+/* Narrower cards in paths, so a branch's two paths fit the canvas side by side. */
+.ffb__path .ffb__node {
+    width: 17rem;
+}
+
+/* Half of the fork bar per path: from its centre to the gap's middle. */
+.ffb__path::before,
+.ffb__path::after {
+    content: '';
+    position: absolute;
+    height: 2px;
+    background: var(--ffb-border-strong);
+}
+
+.ffb__path::before { top: 0; }
+.ffb__path::after { bottom: 0; }
+.ffb__path:first-child::before,
+.ffb__path:first-child::after { left: 50%; right: -0.75rem; }
+.ffb__path:last-child::before,
+.ffb__path:last-child::after { left: -0.75rem; right: 50%; }
+
+.ffb__path > .ffb__lane-label {
+    position: relative;
+    margin-bottom: 0.25rem;
+}
+
+.ffb__path > .ffb__lane-label::before {
+    content: '';
+    position: absolute;
+    top: -1.25rem;
+    left: calc(50% - 1px);
+    width: 2px;
+    height: 1.25rem;
+    background: var(--ffb-border-strong);
+}
+
+.ffb__flow--path {
+    width: 100%;
+}
+
+.ffb__path-empty {
+    color: var(--ffb-text-muted);
+    font-size: 0.75rem;
+}
+
+/* The line from the last card of a shorter path down to where the paths meet. */
+.ffb__path-tail {
+    flex: 1;
+    width: 2px;
+    min-height: 1.25rem;
+    background: var(--ffb-border-strong);
+}
+
+.ffb.is-testing .ffb__path.is-not-taken {
+    opacity: 0.45;
+}
+
+.ffb.is-testing .ffb__path.is-taken > .ffb__lane-label {
+    outline: 2px solid var(--ffb-success);
+}
+
 .ffb__panel {
     position: sticky;
     top: 1rem;

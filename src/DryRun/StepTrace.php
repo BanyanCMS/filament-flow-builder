@@ -24,11 +24,13 @@ final readonly class StepTrace
 
     /**
      * @param  list<string>  $notes  what the step would do (ExplainsDryRun)
+     * @param  string|null  $path  for a branch: the path it took ("yes" or "no")
      */
     public function __construct(
         public string $state,
         public ?string $outcome = null,
         public ?string $why = null,
         public array $notes = [],
+        public ?string $path = null,
     ) {}
 }

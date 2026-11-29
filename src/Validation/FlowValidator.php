@@ -19,7 +19,7 @@ final class FlowValidator
     {
         $problems = [];
 
-        if (count($flow->steps) > $definition->maxSteps()) {
+        if (count($flow->all()) > $definition->maxSteps()) {
             $problems['flow'][] = (string) __('flow-builder::flow.too_many_steps', ['max' => $definition->maxSteps()]);
         }
 
@@ -29,7 +29,7 @@ final class FlowValidator
             $problems['start'] = $start;
         }
 
-        foreach ($flow->steps as $step) {
+        foreach ($flow->all() as $step) {
             $type = $definition->stepType($step->type);
             $found = [];
 

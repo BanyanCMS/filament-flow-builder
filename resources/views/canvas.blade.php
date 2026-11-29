@@ -2,7 +2,6 @@
     /** The canvas and its settings panel; included by any host using InteractsWithFlowBuilder. */
     ['cards' => $cards, 'start' => $start, 'flowDefinition' => $flowDefinition] = $this->flowCanvas();
     $startSelected = $this->flowSelected === $this::FLOW_START;
-    $last = count($cards) - 1;
     $selectedCard = collect($cards)->firstWhere('id', $this->flowSelected);
 @endphp
 
@@ -41,44 +40,7 @@
                 @endif
             </li>
 
-            @foreach ($cards as $index => $card)
-                @include('flow-builder::livewire.partials.plus', ['position' => $index, 'after' => $index === 0 ? __('flow-builder::flow.start_kind') : $cards[$index - 1]['name']])
-
-                <li
-                    class="ffb__item"
-                    wire:key="ffb-{{ $card['id'] }}"
-                    @unless ($this->flowIsReadOnly())
-                        draggable="true"
-                        x-on:dragstart="dragging = {{ \Illuminate\Support\Js::from($card['id']) }}; $event.dataTransfer.effectAllowed = 'move'"
-                        x-on:dragend="dragging = null; over = null"
-                    @endunless
-                    x-bind:class="{ 'is-dragging': dragging === {{ \Illuminate\Support\Js::from($card['id']) }} }"
-                >
-                    @if ($card['condition'] !== null)
-                        @php($testState = $card['test']['state'] ?? null)
-                        <div @class(['ffb__condition', 'is-test-yes' => $testState !== null && $testState !== 'skipped' && $testState !== 'not_reached', 'is-test-no' => $testState === 'skipped'])>
-                            <span class="ffb__icon ffb__icon--warning"><x-filament::icon icon="heroicon-m-arrows-right-left" /></span>
-                            {{ $card['condition'] }}
-                        </div>
-                        <div @class(['ffb__branch', 'is-test-yes' => $testState !== null && $testState !== 'skipped' && $testState !== 'not_reached', 'is-test-no' => $testState === 'skipped']) data-testid="flow-branch-{{ $card['id'] }}">
-                            <span aria-hidden="true"></span>
-                            <div class="ffb__lane">
-                                <span class="ffb__lane-label ffb__lane-label--yes">{{ __('flow-builder::flow.yes') }}</span>
-                                @include('flow-builder::livewire.partials.card', ['card' => $card, 'first' => $index === 0, 'final' => $index === $last])
-                            </div>
-                            <div class="ffb__lane ffb__lane--no">
-                                <span class="ffb__lane-label ffb__lane-label--no">{{ __('flow-builder::flow.no') }}</span>
-                                <span class="ffb__skip">{{ __('flow-builder::flow.skipped') }}</span>
-                            </div>
-                            <span class="ffb__merge" aria-hidden="true"></span>
-                        </div>
-                    @else
-                        @include('flow-builder::livewire.partials.card', ['card' => $card, 'first' => $index === 0, 'final' => $index === $last])
-                    @endif
-                </li>
-            @endforeach
-
-            @include('flow-builder::livewire.partials.plus', ['position' => count($cards), 'after' => $cards === [] ? __('flow-builder::flow.start_kind') : $cards[$last]['name']])
+            @include('flow-builder::livewire.partials.lane', ['laneCards' => $cards, 'lane' => '', 'laneAfter' => __('flow-builder::flow.start_kind')])
 
             <li class="ffb__item">
                 <div class="ffb__node ffb__node--fixed" data-testid="flow-finish">

@@ -7,6 +7,7 @@ namespace Banyan\FilamentFlowBuilder\DryRun;
 use Banyan\FilamentFlowBuilder\Data\Flow;
 use Banyan\FilamentFlowBuilder\Data\Outcome;
 use Banyan\FilamentFlowBuilder\Definitions\FlowDefinition;
+use Banyan\FilamentFlowBuilder\Steps\BranchStep;
 use Banyan\FilamentFlowBuilder\Steps\ExplainsDryRun;
 
 /**
@@ -28,9 +29,29 @@ final class FlowWalker
         $endStep = null;
         $stopped = false;
 
-        foreach ($flow->steps as $step) {
+        $decisions = [];
+
+        foreach ($flow->sequence() as $placed) {
+            $step = $placed->step;
             if ($stopped) {
                 $traces[$step->id] = new StepTrace(StepTrace::NOT_REACHED);
+
+                continue;
+            }
+            $off = $placed->offPath($decisions);
+            if ($off !== null) {
+                $traces[$step->id] = new StepTrace(StepTrace::SKIPPED, why: self::otherPath($flow, $off));
+
+                continue;
+            }
+            if ($step->isBranch()) {
+                $decisions[$step->id] = BranchStep::decide($step, $definition, $context);
+                $traces[$step->id] = new StepTrace(
+                    StepTrace::PASSED,
+                    (string) __('flow-builder::flow.'.$decisions[$step->id]),
+                    BranchStep::sentence($step, $definition),
+                    path: $decisions[$step->id],
+                );
 
                 continue;
             }
@@ -87,6 +108,21 @@ final class FlowWalker
     }
 
     /**
+     * Why a step is skipped: it sits on the path its branch did not take.
+     *
+     * @param  array{0: string, 1: string}  $guard
+     */
+    private static function otherPath(Flow $flow, array $guard): string
+    {
+        $branch = $flow->find($guard[0]);
+
+        return (string) __('flow-builder::flow.branch.other_path', [
+            'path' => __('flow-builder::flow.'.$guard[1]),
+            'branch' => $branch === null || $branch->name === '' ? __('flow-builder::flow.unnamed') : $branch->name,
+        ]);
+    }
+
+    /**
      * The test run as lines of text (the classic dialog).
      *
      * @param  array<string, mixed>  $context
@@ -95,7 +131,7 @@ final class FlowWalker
     {
         $simulation = $this->simulate($definition, $flow, $context);
         $lines = [];
-        foreach ($flow->steps as $step) {
+        foreach ($flow->all() as $step) {
             $trace = $simulation->trace($step->id);
             $name = $step->name !== '' ? $step->name : (string) __('flow-builder::flow.unnamed');
             $line = match ($trace?->state) {

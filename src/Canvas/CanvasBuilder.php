@@ -6,6 +6,7 @@ namespace Banyan\FilamentFlowBuilder\Canvas;
 
 use Banyan\FilamentFlowBuilder\Data\Flow;
 use Banyan\FilamentFlowBuilder\Data\Outcome;
+use Banyan\FilamentFlowBuilder\Data\Step;
 use Banyan\FilamentFlowBuilder\Definitions\FlowDefinition;
 use Banyan\FilamentFlowBuilder\DryRun\Simulation;
 
@@ -36,19 +37,34 @@ final readonly class CanvasBuilder
     ) {}
 
     /**
-     * The step cards, in running order.
+     * The step cards of the flow, in running order. A branch card carries the cards of its two
+     * paths in `paths` ("yes", "no"); its condition is the branch's own test, so `condition` (the
+     * "only when" of other cards) stays null for it.
      *
-     * @return list<array{id: string, number: int, kind: string, name: string, icon: string, color: string, chips: list<string>, outcomes: list<array{label: string, tone: string}>, condition: string|null, problems: list<string>, warnings: list<string>, test: array{state: string, outcome: string|null, why: string|null, notes: list<string>}|null}>
+     * @return list<array<string, mixed>>
      */
     public function cards(): array
     {
+        $number = 0;
+
+        return $this->laneCards($this->flow->steps, true, $number);
+    }
+
+    /**
+     * @param  list<Step>  $steps
+     * @param  bool  $endsFlow  whether nothing follows this lane (its last card leads to the finish)
+     * @return list<array<string, mixed>>
+     */
+    private function laneCards(array $steps, bool $endsFlow, int &$number): array
+    {
         $definition = $this->definition;
-        $last = count($this->flow->steps) - 1;
+        $last = count($steps) - 1;
         $cards = [];
 
-        foreach ($this->flow->steps as $index => $step) {
+        foreach ($steps as $index => $step) {
             $type = $definition->stepType($step->type);
-            $condition = $step->when === null ? null : $definition->conditionType($step->when->type);
+            $final = $endsFlow && $index === $last;
+            $condition = $step->when === null || $step->isBranch() ? null : $definition->conditionType($step->when->type);
 
             $chips = $type?->summary($step, $definition) ?? [];
 
@@ -56,26 +72,54 @@ final readonly class CanvasBuilder
                 $chips[] = (string) trans_choice('flow-builder::flow.reminder_chip', $step->reminderDays, ['days' => $step->reminderDays]);
             }
 
-            $cards[] = [
+            $card = [
                 'id' => $step->id,
-                'number' => $index + 1,
+                'number' => ++$number,
                 'kind' => $type?->cardKind($step, $definition) ?? $step->type,
                 'name' => $step->name,
                 'icon' => $type?->cardIcon($step, $definition) ?? 'heroicon-m-question-mark-circle',
                 'color' => $type?->cardColor($step, $definition) ?? 'gray',
                 'chips' => $chips,
                 'outcomes' => array_map(fn (Outcome $outcome): array => [
-                    'label' => $this->outcomeLabel($outcome, $index === $last),
+                    'label' => $this->outcomeLabel($outcome, $final),
                     'tone' => $outcome->tone,
                 ], $type?->outcomes($step, $definition) ?? []),
                 'condition' => $condition?->describe($step->when->settings ?? [], $definition),
                 'problems' => [...($this->problems[$step->id] ?? []), ...($this->hostProblems[$step->id] ?? [])],
                 'warnings' => $this->warnings[$step->id] ?? [],
                 'test' => $this->test($step->id),
+                'first' => $index === 0,
+                'last' => $index === $last,
+                'final' => $final,
+                'paths' => null,
             ];
+
+            if ($step->isBranch()) {
+                $paths = [];
+
+                foreach ([Step::YES, Step::NO] as $arm) {
+                    $paths[$arm] = [
+                        'lane' => Flow::lane($step->id, $arm),
+                        'cards' => $this->laneCards($step->path($arm), $final, $number),
+                        'taken' => $this->taken($step->id, $arm),
+                    ];
+                }
+
+                $card['paths'] = $paths;
+            }
+
+            $cards[] = $card;
         }
 
         return $cards;
+    }
+
+    /** While testing: whether the branch took this path; null when not testing or not reached. */
+    private function taken(string $branchId, string $arm): ?bool
+    {
+        $path = $this->simulation?->trace($branchId)?->path;
+
+        return $path === null ? null : $path === $arm;
     }
 
     /**

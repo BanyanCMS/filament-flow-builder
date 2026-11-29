@@ -13,6 +13,7 @@ use Banyan\FilamentFlowBuilder\Runtime\Events\FlowReturned;
 use Banyan\FilamentFlowBuilder\Runtime\Events\OutcomeChosen;
 use Banyan\FilamentFlowBuilder\Runtime\Events\StepReached;
 use Banyan\FilamentFlowBuilder\Runtime\Events\StepSkipped;
+use Banyan\FilamentFlowBuilder\Steps\BranchStep;
 use Illuminate\Contracts\Events\Dispatcher;
 use InvalidArgumentException;
 
@@ -35,13 +36,18 @@ final readonly class FlowRunner
     /** @param array<string, mixed> $context */
     public function decide(FlowDefinition $definition, Flow $flow, Position $at, string $outcomeKey, array $context = []): Position
     {
-        $index = $at->stepId === null ? null : $flow->indexOf($at->stepId);
+        $sequence = $flow->sequence();
+        $index = null;
+
+        foreach ($sequence as $i => $placed) {
+            $index = $placed->step->id === $at->stepId ? $i : $index;
+        }
 
         if ($index === null || $at->state !== Position::AT_STEP) {
             throw new InvalidArgumentException('The item is not at a step of this flow.');
         }
 
-        $step = $flow->steps[$index];
+        $step = $sequence[$index]->step;
         $outcome = $this->outcome($definition, $step, $outcomeKey);
         $this->events->dispatch(new OutcomeChosen($definition::key(), $flow, $step, $outcome, $context));
 
@@ -55,10 +61,22 @@ final readonly class FlowRunner
     /** @param array<string, mixed> $context */
     private function advanceFrom(int $index, FlowDefinition $definition, Flow $flow, array $context): Position
     {
-        for ($i = $index; $i < count($flow->steps); $i++) {
-            $step = $flow->steps[$i];
+        $sequence = $flow->sequence();
+        // The runner keeps no state: branches decide again from the context, the same way each time.
+        $decisions = [];
 
-            if (! $this->applies($definition, $step, $context)) {
+        foreach ($sequence as $i => $placed) {
+            $step = $placed->step;
+
+            if ($step->isBranch() && $placed->offPath($decisions) === null) {
+                $decisions[$step->id] = BranchStep::decide($step, $definition, $context);
+            }
+
+            if ($i < $index || $step->isBranch()) {
+                continue;
+            }
+
+            if ($placed->offPath($decisions) !== null || ! $this->applies($definition, $step, $context)) {
                 $this->events->dispatch(new StepSkipped($definition::key(), $flow, $step, $context));
 
                 continue;

@@ -6,6 +6,7 @@ namespace Banyan\FilamentFlowBuilder\Tests\Support;
 
 use Banyan\FilamentFlowBuilder\Definitions\FlowDefinition;
 use Banyan\FilamentFlowBuilder\Steps\ApprovalStep;
+use Banyan\FilamentFlowBuilder\Steps\BranchStep;
 use Banyan\FilamentFlowBuilder\Steps\ParallelApprovalStep;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -20,7 +21,7 @@ class PurchaseFlow extends FlowDefinition
 
     protected function stepTypeClasses(): array
     {
-        return [ApprovalStep::class, BudgetCheckStep::class, ParallelApprovalStep::class];
+        return [ApprovalStep::class, BudgetCheckStep::class, ParallelApprovalStep::class, BranchStep::class];
     }
 
     public function startLabel(): string
