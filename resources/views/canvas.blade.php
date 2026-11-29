@@ -6,10 +6,20 @@
     $selectedCard = collect($cards)->firstWhere('id', $this->flowSelected);
 @endphp
 
-<div class="ffb" data-testid="flow-builder" x-data="{ dragging: null, over: null }">
+<div @class(['ffb', 'is-testing' => $this->flowTesting]) data-testid="flow-builder" x-data="{ dragging: null, over: null }">
     <section class="ffb__canvas" aria-label="{{ __('flow-builder::flow.canvas') }}">
         @if ($this->flowHasDryRun())
-            <div class="ffb__toolbar">{{ $this->flowDryRunAction }}</div>
+            <div class="ffb__toolbar">
+                @if ($this->flowTesting)
+                    <x-filament::button color="gray" size="sm" icon="heroicon-m-stop" wire:click="stopFlowTest" data-testid="flow-test-stop">
+                        {{ __('flow-builder::flow.test.stop') }}
+                    </x-filament::button>
+                @else
+                    <x-filament::button color="gray" size="sm" icon="heroicon-m-play" wire:click="startFlowTest" data-testid="flow-test-start">
+                        {{ __('flow-builder::flow.test.button') }}
+                    </x-filament::button>
+                @endif
+            </div>
         @endif
 
         <ol class="ffb__flow">
@@ -45,11 +55,12 @@
                     x-bind:class="{ 'is-dragging': dragging === {{ \Illuminate\Support\Js::from($card['id']) }} }"
                 >
                     @if ($card['condition'] !== null)
-                        <div class="ffb__condition">
+                        @php($testState = $card['test']['state'] ?? null)
+                        <div @class(['ffb__condition', 'is-test-yes' => $testState !== null && $testState !== 'skipped' && $testState !== 'not_reached', 'is-test-no' => $testState === 'skipped'])>
                             <span class="ffb__icon ffb__icon--warning"><x-filament::icon icon="heroicon-m-arrows-right-left" /></span>
                             {{ $card['condition'] }}
                         </div>
-                        <div class="ffb__branch" data-testid="flow-branch-{{ $card['id'] }}">
+                        <div @class(['ffb__branch', 'is-test-yes' => $testState !== null && $testState !== 'skipped' && $testState !== 'not_reached', 'is-test-no' => $testState === 'skipped']) data-testid="flow-branch-{{ $card['id'] }}">
                             <span aria-hidden="true"></span>
                             <div class="ffb__lane">
                                 <span class="ffb__lane-label ffb__lane-label--yes">{{ __('flow-builder::flow.yes') }}</span>
@@ -84,11 +95,33 @@
     </section>
 
     <aside class="ffb__panel" aria-label="{{ __('flow-builder::flow.panel.label') }}" data-testid="flow-panel">
-        @if ($this->flowIsReadOnly() && ($startSelected || is_array($selectedCard)))
+        @if ($this->flowTesting)
+            @php($simulation = $this->flowSimulation())
+            <div data-testid="flow-test-panel">
+                <p class="ffb__kind">{{ __('flow-builder::flow.test.kind') }}</p>
+                <h2 class="ffb__panel-title">{{ __('flow-builder::flow.test.heading') }}</h2>
+                <p class="ffb__help">{{ __('flow-builder::flow.test.help') }}</p>
+
+                {{ $this->flowTestForm }}
+
+                @if ($this->getSchema('flowTestChoicesForm')?->getComponents() !== [])
+                    <p class="ffb__label ffb__test-label">{{ __('flow-builder::flow.test.choices') }}</p>
+                    {{ $this->flowTestChoicesForm }}
+                @endif
+
+                <div @class(['ffb__test-result', 'ffb__test-result--'.$simulation->end]) data-testid="flow-test-result">
+                    <p class="ffb__label">{{ __('flow-builder::flow.test.outcome') }}</p>
+                    <p class="ffb__test-outcome">{{ $simulation->outcome }}</p>
+                    <p class="ffb__help">{{ trans_choice('flow-builder::flow.test.through', $simulation->passedCount(), ['count' => $simulation->passedCount()]) }}</p>
+                </div>
+            </div>
+        @elseif ($this->flowIsReadOnly() && ($startSelected || is_array($selectedCard)))
             <p class="ffb__readonly">{{ __('flow-builder::flow.read_only') }}</p>
         @endif
 
-        @if ($startSelected)
+        @if ($this->flowTesting)
+            {{-- The test panel above replaces the settings panel. --}}
+        @elseif ($startSelected)
             <p class="ffb__kind">{{ __('flow-builder::flow.start_kind') }}</p>
             <h2 class="ffb__panel-title">{{ $flowDefinition->settingsLabel() }}</h2>
 

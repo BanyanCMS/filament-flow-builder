@@ -10,6 +10,7 @@ use Banyan\FilamentFlowBuilder\Data\Flow;
 use Banyan\FilamentFlowBuilder\Data\Step;
 use Banyan\FilamentFlowBuilder\DryRun\DryRunResult;
 use Banyan\FilamentFlowBuilder\DryRun\FlowWalker;
+use Banyan\FilamentFlowBuilder\DryRun\Simulation;
 use Banyan\FilamentFlowBuilder\Steps\ApprovalStep;
 use Banyan\FilamentFlowBuilder\Steps\StepType;
 use Filament\Forms\Components\Field;
@@ -25,6 +26,9 @@ use Illuminate\Support\Str;
  */
 abstract class FlowDefinition
 {
+    /** @var array<string, mixed> */
+    private array $context = [];
+
     /** @var array<string, StepType>|null */
     private ?array $stepTypes = null;
 
@@ -124,6 +128,55 @@ abstract class FlowDefinition
         }
 
         return $fields;
+    }
+
+    /**
+     * A test run with outcomes the tester chose (step id => outcome key); the canvas's test mode
+     * uses it. Override it, or give step types ExplainsDryRun, to say more.
+     *
+     * @param  array<string, mixed>  $input
+     * @param  array<string, string>  $choices
+     */
+    public function simulate(Flow $flow, array $input, array $choices = []): Simulation
+    {
+        return app(FlowWalker::class)->simulate($this, $flow, $input, $choices);
+    }
+
+    /**
+     * Things worth a second look that do not stop the flow from being saved, by step id (or
+     * "start"): shown in amber on the cards. Problems that must stop saving belong in
+     * StepType::validate() / validateSettings().
+     *
+     * @return array<string, list<string>>
+     */
+    public function warnings(Flow $flow): array
+    {
+        return [];
+    }
+
+    /**
+     * What the host page told the canvas about where the flow belongs (FlowBuilderField::context(),
+     * InteractsWithFlowBuilder::flowContext()), for example the record it is edited on. Use it in
+     * contextFields(), dryRunSchema(), approvers() or warnings().
+     *
+     * @return array<string, mixed>
+     */
+    public function context(): array
+    {
+        return $this->context;
+    }
+
+    /**
+     * A copy of this definition that knows where the flow belongs.
+     *
+     * @param  array<string, mixed>  $context
+     */
+    public function withContext(array $context): static
+    {
+        $copy = clone $this;
+        $copy->context = $context;
+
+        return $copy;
     }
 
     /**

@@ -330,7 +330,14 @@ Each problem shows in red on its card. The form will not save until they are fix
 
 ### Test it as…
 
-This is the builder's dry run. The button above the canvas asks for your `contextFields()` and walks the flow as it is on screen. It shows each step the item passes, each it skips, and where it ends. Nothing is saved.
+This is the builder's dry run, on the canvas itself. **Test it as…** above the canvas turns the settings panel into a test panel:
+
+- **What you know about the item**: the definition's `dryRunSchema()` fields (by default a text box per `contextFields()` entry). Changes apply as you type.
+- **Decisions along the way**: one choice per step with more than one outcome (approve, send back, reject…). Leave it on *The way forward* or pick another outcome to see what happens then.
+- **The cards** show the result where the steps are: the path lights up, skipped and unreached steps fade, a step that ends the flow turns red, and a step with no way on turns amber. Each card says why it was skipped, which outcome was taken, and what the step would do (step types that implement `Steps\ExplainsDryRun`, otherwise their summary). A branch's *Yes* / *No* lane follows the path.
+- **Where it ends up** and how many steps it went through.
+
+Choosing a card to change it, or **Stop testing**, ends the test. Nothing is saved or sent. In code: `$definition->simulate($flow, $input, ['step-id' => 'outcome-key'])` returns a `DryRun\Simulation`; `dryRun()` still returns the text version.
 
 ![Test it as…](docs/images/test-it-as.png)
 
@@ -820,7 +827,7 @@ To report a security problem, read [SECURITY.md](SECURITY.md). Please report it 
 |---|---|
 | `FlowBuilderPlugin` | Filament plugin. `definitions([...])` registers definitions on a panel. |
 | `Definitions\FlowDefinition`, `Definitions\FlowDefinitionRegistry` | What a flow may contain. The registry looks them up by key. |
-| `Forms\FlowBuilderField` | The form field. `definition(string $classOrKey)`. |
+| `Forms\FlowBuilderField` | The form field. `definition(string $classOrKey)`, `context(array\|Closure)`: where the flow belongs, read by the definition with `context()`. |
 | `Concerns\InteractsWithFlowBuilder` | The canvas on any Livewire component. |
 | `Livewire\FlowBuilder` | Stand-alone Livewire component. |
 | `Steps\StepType`, `Steps\AbstractStepType`, `Steps\ApprovalStep`, `Steps\ParallelApprovalStep` | Step types. |
@@ -828,7 +835,10 @@ To report a security problem, read [SECURITY.md](SECURITY.md). Please report it 
 | `Data\Flow`, `Data\Step`, `Data\Condition`, `Data\Outcome`, `Data\StepPreset` | The data. |
 | `Validation\FlowValidator` | Problems by step id. |
 | `Runtime\FlowRunner`, `Runtime\Position`, `Runtime\Events\*` | Running a flow. |
-| `Actions\DryRunAction`, `DryRun\FlowWalker`, `DryRun\DryRunResult` | "Test it as…" (the dry run). |
+| `DryRun\FlowWalker`, `DryRun\Simulation`, `DryRun\StepTrace`, `Steps\ExplainsDryRun` | "Test it as…": the test run on the canvas, per step. |
+| `Actions\DryRunAction`, `DryRun\DryRunResult` | The classic text dry run in a dialog, for hosts that render `flowDryRunAction` themselves. |
+| `FlowDefinition::warnings()` | Amber notes on cards that do not stop saving (blocking problems stay in `validate()`). |
+| `FlowDefinition::context()`, `withContext()`, `InteractsWithFlowBuilder::flowContext()` | Where the flow belongs (the record it is edited on). |
 
 ## Developing the plugin
 
@@ -847,7 +857,8 @@ The workbench panel (`workbench/`) uses the `PurchaseFlow` and `BudgetCheckStep`
 
 1. **M1: the plugin.** ✅ Data, field, canvas, drag, conditions, validator, runner, events, three languages.
 2. **M2: Banyan runs on it.** ✅ Parallel review, presets, reminders, flow settings, "Test it as…", the host trait. Banyan's *Settings → Workflows* uses the plugin.
-3. **M3: release.** A Packagist release and more built-in step types if useful (for example notify-only).
+3. **M2.5: richer testing.** ✅ Test mode on the canvas with decisions, explanations, warnings and the host's context.
+4. **M3: release.** A Packagist release and more built-in step types if useful (for example notify-only).
 
 ## Licence
 

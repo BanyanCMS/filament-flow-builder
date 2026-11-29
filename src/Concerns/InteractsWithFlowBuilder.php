@@ -6,13 +6,16 @@ namespace Banyan\FilamentFlowBuilder\Concerns;
 
 use Banyan\FilamentFlowBuilder\Actions\DryRunAction;
 use Banyan\FilamentFlowBuilder\Canvas\CanvasBuilder;
+use Banyan\FilamentFlowBuilder\Data\Arr;
 use Banyan\FilamentFlowBuilder\Data\Flow;
 use Banyan\FilamentFlowBuilder\Data\Step;
 use Banyan\FilamentFlowBuilder\Data\StepPreset;
 use Banyan\FilamentFlowBuilder\Definitions\FlowDefinition;
 use Banyan\FilamentFlowBuilder\Definitions\FlowDefinitionRegistry;
+use Banyan\FilamentFlowBuilder\DryRun\Simulation;
 use Banyan\FilamentFlowBuilder\Validation\FlowValidator;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -57,6 +60,15 @@ trait InteractsWithFlowBuilder
     /** @var array<string, list<string>> step id (or "start") => problems the host found, e.g. on save */
     public array $flowProblems = [];
 
+    /** Whether the canvas shows a test run instead of the settings panel. */
+    public bool $flowTesting = false;
+
+    /** @var array<string, mixed> the test input (the definition's dryRunSchema() fields) */
+    public array $flowTestInput = [];
+
+    /** @var array<string, mixed> step id => outcome key the tester picked */
+    public array $flowTestChoices = [];
+
     /** Not Livewire state: only public properties are sent to the browser. */
     protected ?FlowDefinition $resolvedFlowDefinition = null;
 
@@ -65,6 +77,17 @@ trait InteractsWithFlowBuilder
     public function flowIsReadOnly(): bool
     {
         return false;
+    }
+
+    /**
+     * Where the flow belongs (for example the record it is edited on). The definition reads it
+     * with context(). The FlowBuilder component returns what FlowBuilderField::context() gave it.
+     *
+     * @return array<string, mixed>
+     */
+    public function flowContext(): array
+    {
+        return [];
     }
 
     public function flowHasDryRun(): bool
@@ -106,6 +129,9 @@ trait InteractsWithFlowBuilder
         if ($panelErrors !== []) {
             $this->resetErrorBag($panelErrors);
         }
+
+        // Choosing a card to change it ends a test run.
+        $this->flowTesting = false;
 
         if ($id === self::FLOW_START) {
             $this->selectFlowStart();
@@ -347,13 +373,20 @@ trait InteractsWithFlowBuilder
         $flow = $this->currentFlow();
         $definition = $this->flowDefinition();
 
-        return new CanvasBuilder($flow, $definition, app(FlowValidator::class)->problems($flow, $definition), $this->flowProblems);
+        return new CanvasBuilder(
+            $flow,
+            $definition,
+            app(FlowValidator::class)->problems($flow, $definition),
+            $this->flowProblems,
+            $definition->warnings($flow),
+            $this->flowTesting ? $this->flowSimulation() : null,
+        );
     }
 
     /** The registry builds a new object on every call, so the first one is kept for the request. */
     public function flowDefinition(): FlowDefinition
     {
-        return $this->resolvedFlowDefinition ??= app(FlowDefinitionRegistry::class)->get($this->flowDefinitionKey());
+        return $this->resolvedFlowDefinition ??= app(FlowDefinitionRegistry::class)->get($this->flowDefinitionKey())->withContext($this->flowContext());
     }
 
     /**
@@ -386,6 +419,73 @@ trait InteractsWithFlowBuilder
         $this->flowStepData = [];
         $this->forgetSchemas('flowStepForm', 'flowSettingsForm');
         $this->getSchema('flowSettingsForm')?->fill($this->currentFlow()->settings);
+    }
+
+    /** Show the test run on the canvas: every card says what would happen to the test item. */
+    public function startFlowTest(): void
+    {
+        if (! $this->flowHasDryRun()) {
+            return;
+        }
+        $this->flowTesting = true;
+        $this->flowSelected = null;
+        $this->forgetSchemas('flowTestForm', 'flowTestChoicesForm');
+        $this->getSchema('flowTestForm')?->fill($this->flowTestInput);
+        $this->getSchema('flowTestChoicesForm')?->fill($this->flowTestChoices);
+    }
+
+    public function stopFlowTest(): void
+    {
+        $this->flowTesting = false;
+    }
+
+    /** The test run of the flow as it is on screen, with the tester's input and choices. */
+    public function flowSimulation(): Simulation
+    {
+        $choices = [];
+        foreach ($this->flowTestChoices as $step => $outcome) {
+            if (is_string($outcome)) {
+                $choices[(string) $step] = $outcome;
+            }
+        }
+
+        return $this->flowDefinition()->simulate($this->currentFlow(), Arr::stringKeyed($this->flowTestInput), $choices);
+    }
+
+    /** What the tester knows about the item: the definition's test fields, live. */
+    public function flowTestForm(Schema $schema): Schema
+    {
+        $components = [];
+        foreach ($this->flowTesting ? $this->flowDefinition()->dryRunSchema() : [] as $component) {
+            $components[] = $component instanceof Field ? $component->live(debounce: 400) : $component;
+        }
+
+        return $schema->statePath('flowTestInput')->components($components);
+    }
+
+    /** At steps with more than one way on, which one the test takes (default: the first forward). */
+    public function flowTestChoicesForm(Schema $schema): Schema
+    {
+        $definition = $this->flowDefinition();
+        $components = [];
+        foreach ($this->flowTesting ? $this->currentFlow()->steps : [] as $step) {
+            $outcomes = $definition->stepType($step->type)?->outcomes($step, $definition) ?? [];
+            if (count($outcomes) < 2) {
+                continue;
+            }
+            $options = [];
+            foreach ($outcomes as $outcome) {
+                $options[$outcome->key] = $outcome->label;
+            }
+            $components[] = Select::make($step->id)
+                ->label($step->name !== '' ? $step->name : (string) __('flow-builder::flow.unnamed'))
+                ->options($options)
+                ->placeholder((string) __('flow-builder::flow.test.first_forward'))
+                ->native(false)
+                ->live();
+        }
+
+        return $schema->statePath('flowTestChoices')->components($components);
     }
 
     protected function currentFlow(): Flow

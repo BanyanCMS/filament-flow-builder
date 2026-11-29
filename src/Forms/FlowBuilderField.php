@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Banyan\FilamentFlowBuilder\Forms;
 
+use Banyan\FilamentFlowBuilder\Data\Arr;
 use Banyan\FilamentFlowBuilder\Data\Flow;
 use Banyan\FilamentFlowBuilder\Definitions\FlowDefinition;
 use Banyan\FilamentFlowBuilder\Definitions\FlowDefinitionRegistry;
@@ -22,6 +23,9 @@ class FlowBuilderField extends Field
     protected string $view = 'flow-builder::forms.flow-builder-field';
 
     protected string $definitionKey = '';
+
+    /** @var array<string, mixed>|Closure */
+    protected array|Closure $context = [];
 
     protected function setUp(): void
     {
@@ -59,6 +63,28 @@ class FlowBuilderField extends Field
         return $this;
     }
 
+    /**
+     * Tell the canvas and the definition where this flow belongs, for example the record it is
+     * edited on: `->context(fn (?Model $record): array => ['item' => $record?->getKey()])`. The
+     * definition reads it with context(). Keep it to scalars: it travels to the browser.
+     *
+     * @param  array<string, mixed>|Closure  $context
+     */
+    public function context(array|Closure $context): static
+    {
+        $this->context = $context;
+
+        return $this;
+    }
+
+    /** @return array<string, mixed> */
+    public function getContext(): array
+    {
+        $context = $this->evaluate($this->context);
+
+        return is_array($context) ? Arr::stringKeyed($context) : [];
+    }
+
     public function getDefinitionKey(): string
     {
         return $this->definitionKey;
@@ -66,6 +92,6 @@ class FlowBuilderField extends Field
 
     public function getDefinition(): FlowDefinition
     {
-        return app(FlowDefinitionRegistry::class)->get($this->definitionKey);
+        return app(FlowDefinitionRegistry::class)->get($this->definitionKey)->withContext($this->getContext());
     }
 }

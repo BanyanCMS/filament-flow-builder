@@ -87,7 +87,7 @@ return [
     'test' => [
         'button' => 'Test it as…',
         'heading' => 'Test this flow',
-        'help' => 'Fill in what you know about an item. You see what would happen to it in the flow as it is on screen; nothing is saved.',
+        'help' => 'Fill in what you know about an item and pick the decisions along the way. Each card shows what would happen to it; nothing is saved or sent.',
         'close' => 'Close',
         'route' => 'What happens',
         'outcome' => 'Where it ends up',
@@ -97,5 +97,18 @@ return [
         'stuck_at' => ':step has no way forward.',
         'outcome_finished' => ':finish',
         'outcome_stuck' => 'Waits at :step',
+        'outcome_returned' => 'Back to :start',
+        'stop' => 'Stop testing',
+        'kind' => 'Test run',
+        'choices' => 'Decisions along the way',
+        'first_forward' => 'The way forward',
+        'through' => '{0} Through no steps|{1} Through 1 step|[2,*] Through :count steps',
+        'states' => [
+            'passed' => 'Goes through',
+            'skipped' => 'Skipped',
+            'stopped' => 'Ends here',
+            'not_reached' => 'Not reached',
+            'stuck' => 'Waits here',
+        ],
     ],
 ];

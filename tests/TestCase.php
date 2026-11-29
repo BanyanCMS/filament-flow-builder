@@ -8,6 +8,7 @@ use Banyan\FilamentFlowBuilder\Definitions\FlowDefinitionRegistry;
 use Banyan\FilamentFlowBuilder\Examples\PurchaseRequests\PurchaseRequestsServiceProvider;
 use Banyan\FilamentFlowBuilder\FlowBuilderServiceProvider;
 use Banyan\FilamentFlowBuilder\Tests\Support\AdminPanelProvider;
+use Banyan\FilamentFlowBuilder\Tests\Support\ContextFlow;
 use Banyan\FilamentFlowBuilder\Tests\Support\PurchaseFlow;
 use Banyan\FilamentFlowBuilder\Tests\Support\StaffPanelProvider;
 use BladeUI\Heroicons\BladeHeroiconsServiceProvider;
@@ -31,6 +32,7 @@ abstract class TestCase extends Orchestra
         parent::setUp();
 
         app(FlowDefinitionRegistry::class)->register(PurchaseFlow::class);
+        app(FlowDefinitionRegistry::class)->register(ContextFlow::class);
         app('view')->addNamespace('flow-builder-test', __DIR__.'/Support/views');
     }
 

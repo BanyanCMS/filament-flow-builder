@@ -87,7 +87,7 @@ return [
     'test' => [
         'button' => '模拟测试…',
         'heading' => '测试此流程',
-        'help' => '填写项目的资料，即可看到它在当前画面上的流程会怎样走；不会保存任何内容。',
+        'help' => '填写项目的资料，再选择途中的决定。每张卡会显示它会怎样处理；不会保存或发出任何内容。',
         'close' => '关闭',
         'route' => '流程经过',
         'outcome' => '最终结果',
@@ -97,5 +97,18 @@ return [
         'stuck_at' => '“:step”没有可以前进的出口。',
         'outcome_finished' => ':finish',
         'outcome_stuck' => '停在“:step”',
+        'outcome_returned' => '退回:start',
+        'stop' => '结束测试',
+        'kind' => '测试',
+        'choices' => '途中的决定',
+        'first_forward' => '往下一步',
+        'through' => '{0} 未经过任何步骤|[1,*] 经过 :count 个步骤',
+        'states' => [
+            'passed' => '经过',
+            'skipped' => '跳过',
+            'stopped' => '在此结束',
+            'not_reached' => '未到达',
+            'stuck' => '停在这里',
+        ],
     ],
 ];

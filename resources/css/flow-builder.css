@@ -456,6 +456,100 @@ button.ffb__node:focus-visible,
     font-size: 0.75rem;
 }
 
+/* Warnings: worth a look, they do not stop saving (FlowDefinition::warnings()). */
+.ffb__warning {
+    display: block;
+    margin-top: 0.5rem;
+    color: var(--ffb-warning);
+    font-size: 0.8125rem;
+}
+
+.ffb__node.has-warning:not(.has-problem) {
+    border-color: color-mix(in oklab, var(--ffb-warning) 45%, var(--ffb-border));
+}
+
+/* Test mode: the path lights up, the rest steps back. */
+.ffb.is-testing .ffb__node.is-test-passed,
+.ffb.is-testing .ffb__node.is-test-stopped {
+    border-color: color-mix(in oklab, var(--ffb-success) 55%, var(--ffb-border));
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ffb-success) 14%, transparent);
+}
+
+.ffb.is-testing .ffb__node.is-test-stopped {
+    border-color: color-mix(in oklab, var(--ffb-danger) 55%, var(--ffb-border));
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ffb-danger) 14%, transparent);
+}
+
+.ffb.is-testing .ffb__node.is-test-stuck {
+    border-color: color-mix(in oklab, var(--ffb-warning) 60%, var(--ffb-border));
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ffb-warning) 16%, transparent);
+}
+
+.ffb.is-testing .ffb__node.is-test-skipped,
+.ffb.is-testing .ffb__node.is-test-not-reached {
+    opacity: 0.45;
+}
+
+.ffb.is-testing .ffb__branch.is-test-no .ffb__lane:not(.ffb__lane--no) .ffb__lane-label,
+.ffb.is-testing .ffb__branch.is-test-yes .ffb__lane--no .ffb__lane-label,
+.ffb.is-testing .ffb__branch.is-test-yes .ffb__skip {
+    opacity: 0.4;
+}
+
+.ffb.is-testing .ffb__branch.is-test-no .ffb__skip {
+    border-color: var(--ffb-text-muted);
+    color: var(--ffb-text);
+}
+
+.ffb__test {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin-top: 0.625rem;
+    font-size: 0.8125rem;
+}
+
+.ffb__test-state {
+    font-weight: 600;
+}
+
+.is-test-passed .ffb__test-state { color: var(--ffb-success-text); }
+.is-test-stopped .ffb__test-state { color: var(--ffb-danger); }
+.is-test-stuck .ffb__test-state { color: var(--ffb-warning); }
+.is-test-skipped .ffb__test-state,
+.is-test-not-reached .ffb__test-state { color: var(--ffb-text-muted); }
+
+.ffb__test-why,
+.ffb__test-note {
+    color: var(--ffb-text-muted);
+}
+
+.ffb__test-note::before {
+    content: "· ";
+}
+
+.ffb__test-label {
+    margin-top: 1rem;
+}
+
+.ffb__test-result {
+    margin-top: 1rem;
+    padding: 0.75rem;
+    border: 1px solid var(--ffb-border);
+    border-radius: 0.75rem;
+    background: var(--ffb-surface-2);
+}
+
+.ffb__test-result--finished { border-color: color-mix(in oklab, var(--ffb-success) 45%, var(--ffb-border)); }
+.ffb__test-result--returned { border-color: color-mix(in oklab, var(--ffb-warning) 45%, var(--ffb-border)); }
+.ffb__test-result--stuck { border-color: color-mix(in oklab, var(--ffb-danger) 45%, var(--ffb-border)); }
+
+.ffb__test-outcome {
+    margin: 0.25rem 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
 @media (max-width: 79.99rem) {
     .ffb {
         grid-template-columns: minmax(0, 1fr);

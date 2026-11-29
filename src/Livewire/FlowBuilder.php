@@ -34,6 +34,10 @@ class FlowBuilder extends Component implements HasActions, HasSchemas
     #[Locked]
     public string $definition = '';
 
+    /** @var array<string, mixed> where the flow belongs (FlowBuilderField::context()) */
+    #[Locked]
+    public array $context = [];
+
     #[Locked]
     public bool $readOnly = false;
 
@@ -49,6 +53,12 @@ class FlowBuilder extends Component implements HasActions, HasSchemas
     public function flowDefinitionKey(): string
     {
         return $this->definition;
+    }
+
+    /** @return array<string, mixed> */
+    public function flowContext(): array
+    {
+        return $this->context;
     }
 
     public function flowIsReadOnly(): bool

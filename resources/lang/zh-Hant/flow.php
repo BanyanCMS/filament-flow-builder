@@ -87,7 +87,7 @@ return [
     'test' => [
         'button' => '模擬測試…',
         'heading' => '測試此流程',
-        'help' => '填寫項目的資料，即可看到它在目前畫面上的流程會怎樣走；不會儲存任何內容。',
+        'help' => '填寫項目的資料，再選擇途中的決定。每張卡會顯示它會怎樣處理；不會儲存或發出任何內容。',
         'close' => '關閉',
         'route' => '流程經過',
         'outcome' => '最終結果',
@@ -97,5 +97,18 @@ return [
         'stuck_at' => '「:step」沒有可以前進的出口。',
         'outcome_finished' => ':finish',
         'outcome_stuck' => '停在「:step」',
+        'outcome_returned' => '退回:start',
+        'stop' => '結束測試',
+        'kind' => '測試',
+        'choices' => '途中的決定',
+        'first_forward' => '往下一步',
+        'through' => '{0} 未經過任何步驟|[1,*] 經過 :count 個步驟',
+        'states' => [
+            'passed' => '經過',
+            'skipped' => '略過',
+            'stopped' => '在此結束',
+            'not_reached' => '未到達',
+            'stuck' => '停在這裡',
+        ],
     ],
 ];

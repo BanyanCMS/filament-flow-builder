@@ -1,9 +1,10 @@
 @php
-    /** @var array{id: string, number: int, kind: string, name: string, icon: string, color: string, chips: list<string>, outcomes: list<array{label: string, tone: string}>, condition: string|null, problems: list<string>} $card */
+    /** @var array{id: string, number: int, kind: string, name: string, icon: string, color: string, chips: list<string>, outcomes: list<array{label: string, tone: string}>, condition: string|null, problems: list<string>, warnings: list<string>, test: array{state: string, outcome: string|null, why: string|null, notes: list<string>}|null} $card */
+    $test = $card['test'];
     $name = $card['name'] !== '' ? $card['name'] : __('flow-builder::flow.unnamed');
 @endphp
 
-<div @class(['ffb__node', 'is-selected' => $this->flowSelected === $card['id'], 'has-problem' => $card['problems'] !== []]) data-testid="flow-card-{{ $card['id'] }}">
+<div @class(['ffb__node', 'is-selected' => $this->flowSelected === $card['id'], 'has-problem' => $card['problems'] !== [], 'has-warning' => $card['warnings'] !== [], 'is-test-'.str_replace('_', '-', $test['state'] ?? '') => $test !== null]) data-testid="flow-card-{{ $card['id'] }}" @if ($test !== null) data-test-state="{{ $test['state'] }}" @endif>
     <button type="button" class="ffb__select" wire:click="selectFlowNode({{ \Illuminate\Support\Js::from($card['id']) }})" aria-pressed="{{ $this->flowSelected === $card['id'] ? 'true' : 'false' }}">
         <span class="ffb__head">
             <span class="ffb__icon ffb__icon--{{ $card['color'] }}"><x-filament::icon :icon="$card['icon']" /></span>
@@ -12,7 +13,17 @@
                 <span class="ffb__name">{{ $name }}</span>
             </span>
         </span>
-        @if ($card['chips'] !== [])
+        @if ($test !== null)
+            <span class="ffb__test" data-testid="flow-test-{{ $card['id'] }}">
+                <span class="ffb__test-state">{{ __('flow-builder::flow.test.states.'.$test['state']) }}@if ($test['outcome'] !== null) · {{ $test['outcome'] }}@endif</span>
+                @if ($test['why'] !== null)
+                    <span class="ffb__test-why">{{ $test['why'] }}</span>
+                @endif
+                @foreach ($test['notes'] as $note)
+                    <span class="ffb__test-note">{{ $note }}</span>
+                @endforeach
+            </span>
+        @elseif ($card['chips'] !== [])
             <span class="ffb__meta">
                 @foreach ($card['chips'] as $chip)
                     <span class="ffb__chip">{{ $chip }}</span>
@@ -28,6 +39,9 @@
         @endif
         @foreach ($card['problems'] as $problem)
             <span class="ffb__problem">{{ $problem }}</span>
+        @endforeach
+        @foreach ($card['warnings'] as $warning)
+            <span class="ffb__warning">{{ $warning }}</span>
         @endforeach
     </button>
 

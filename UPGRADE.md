@@ -1,5 +1,15 @@
 # Upgrading
 
+## From 0.2 to 0.3
+
+Nothing breaks; the new pieces are optional.
+
+- **"Test it as…" runs on the canvas.** The toolbar button starts a test mode (`startFlowTest()`) instead of opening the `flowDryRun` dialog. `DryRunAction` and `dryRun()` still exist for hosts that render them themselves. To show what a step would do, implement `Steps\ExplainsDryRun` on its type.
+- **Context.** `FlowBuilderField::context([...])` (or `flowContext()` on your own host) tells the definition where the flow belongs; read it with `$this->context()` in `contextFields()`, `dryRunSchema()`, `approvers()` or `warnings()`. Definitions are resolved through `withContext()`, which clones them; do not keep request state in other properties.
+- **Warnings.** Override `FlowDefinition::warnings(Flow $flow)` for amber notes that do not block saving.
+- **Canvas data.** `CanvasBuilder::cards()` items gain `warnings` and `test` keys; `start()` gains `warnings`. Hosts that render their own cards can ignore them.
+
+
 ## From 0.1 to 0.2
 
 Version 0.2 renames some classes and methods. Stored flow data (the JSON), translation keys and CSS classes do not change. Nothing needs a migration.
