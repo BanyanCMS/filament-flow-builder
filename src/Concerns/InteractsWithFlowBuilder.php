@@ -337,9 +337,9 @@ trait InteractsWithFlowBuilder
             $branch = $step->isBranch();
             $components[] = Select::make(self::PANEL_WHEN_TYPE)
                 ->label($branch ? __('flow-builder::flow.branch.if') : __('flow-builder::flow.panel.when'))
-                ->helperText($branch ? __('flow-builder::flow.branch.if_help') : null)
+                ->helperText($branch ? (string) __('flow-builder::flow.branch.if_help') : null)
                 ->options([...($branch ? [] : [self::FLOW_ALWAYS => __('flow-builder::flow.panel.always')]), ...array_map(static fn ($c): string => $c->label(), $conditions)])
-                ->placeholder($branch ? __('flow-builder::flow.branch.choose') : null)
+                ->placeholder($branch ? (string) __('flow-builder::flow.branch.choose') : null)
                 ->selectablePlaceholder(false)
                 ->native(false)
                 ->live();
