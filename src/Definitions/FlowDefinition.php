@@ -17,6 +17,7 @@ use Filament\Forms\Components\Field;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Component;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 /**
  * One kind of flow in your app ("Leave request", "Purchase approval"): which
@@ -217,11 +218,19 @@ abstract class FlowDefinition
     public function stepTypes(): array
     {
         if ($this->stepTypes === null) {
-            $this->stepTypes = [];
+            $types = [];
 
             foreach ($this->stepTypeClasses() as $class) {
-                $this->stepTypes[$class::key()] = app($class);
+                $type = app()->make($class);
+
+                if (! $type instanceof StepType) {
+                    throw new InvalidArgumentException("[{$class}] is not a step type.");
+                }
+
+                $types[$type::key()] = $type;
             }
+
+            $this->stepTypes = $types;
         }
 
         return $this->stepTypes;
@@ -231,11 +240,19 @@ abstract class FlowDefinition
     public function conditionTypes(): array
     {
         if ($this->conditionTypes === null) {
-            $this->conditionTypes = [];
+            $types = [];
 
             foreach ($this->conditionTypeClasses() as $class) {
-                $this->conditionTypes[$class::key()] = app($class);
+                $type = app()->make($class);
+
+                if (! $type instanceof ConditionType) {
+                    throw new InvalidArgumentException("[{$class}] is not a condition type.");
+                }
+
+                $types[$type::key()] = $type;
             }
+
+            $this->conditionTypes = $types;
         }
 
         return $this->conditionTypes;

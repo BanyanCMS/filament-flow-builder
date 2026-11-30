@@ -25,7 +25,13 @@ class FlowBuilderPlugin implements Plugin
 
     public static function make(): static
     {
-        return app(static::class);
+        $plugin = app()->make(static::class);
+
+        if (! $plugin instanceof static) {
+            throw new \RuntimeException(sprintf('[%s] was not resolved from the container.', static::class));
+        }
+
+        return $plugin;
     }
 
     public function getId(): string

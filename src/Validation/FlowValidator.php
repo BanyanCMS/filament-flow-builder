@@ -20,7 +20,8 @@ final class FlowValidator
         $problems = [];
 
         if (count($flow->all()) > $definition->maxSteps()) {
-            $problems['flow'][] = (string) __('flow-builder::flow.too_many_steps', ['max' => $definition->maxSteps()]);
+            $message = __('flow-builder::flow.too_many_steps', ['max' => $definition->maxSteps()]);
+            $problems['flow'] = [is_string($message) ? $message : 'Too many steps'];
         }
 
         $start = $definition->validateSettings($flow->settings);

@@ -23,6 +23,7 @@ use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Illuminate\Support\MessageBag;
 
 /**
  * The flow builder on any Livewire component that has Filament schemas and
@@ -122,8 +123,11 @@ trait InteractsWithFlowBuilder
     public function selectFlowNode(?string $id): void
     {
         // Errors under the panel's fields belong to what was selected before.
+        // Livewire's getErrorBag() is untyped; narrow to MessageBag so keys() is array<string>.
+        $errorBag = $this->getErrorBag();
+        $keys = $errorBag instanceof MessageBag ? $errorBag->keys() : [];
         $panelErrors = array_values(array_filter(
-            $this->getErrorBag()->keys(),
+            $keys,
             static fn (string $key): bool => str_starts_with($key, 'flowStepData.') || str_starts_with($key, 'flowSettings.'),
         ));
 
