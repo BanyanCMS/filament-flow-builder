@@ -1,6 +1,6 @@
 {
     "name": "banyancms/filament-flow-builder",
-    "description": "A flexible, card-based workflow builder for any Filament v5 panel: define step types and conditions in code, let people design their own flows. Part of Banyan, usable without it.",
+    "description": "A flexible, card-based workflow builder for any Filament v5 panel: define step types and conditions in code, let people design their own flows.",
     "type": "library",
     "license": "MIT",
     "keywords": [
@@ -11,11 +11,12 @@
         "flow builder",
         "banyan"
     ],
-    "homepage": "https://github.com/BanyanCMS/banyan",
+    "homepage": "https://github.com/BanyanCMS/filament-flow-builder",
     "support": {
-        "issues": "https://github.com/BanyanCMS/banyan/issues",
-        "source": "https://github.com/BanyanCMS/banyan",
-        "security": "https://github.com/BanyanCMS/banyan/blob/main/SECURITY.md"
+        "issues": "https://github.com/BanyanCMS/filament-flow-builder/issues",
+        "source": "https://github.com/BanyanCMS/filament-flow-builder",
+        "docs": "https://github.com/BanyanCMS/filament-flow-builder/blob/main/docs/guide.md",
+        "security": "https://github.com/BanyanCMS/filament-flow-builder/security/advisories/new"
     },
     "require": {
         "php": "^8.3",

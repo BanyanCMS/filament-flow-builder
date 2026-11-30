@@ -1,7 +1,5 @@
 # Filament Flow Builder
 
-**[READ ONLY]** Subtree split of the `filament-flow-builder` package from [BanyanCMS/banyan](https://github.com/BanyanCMS/banyan).
-
 A visual, card-based **workflow builder for Filament v5**. Use it for approval chains, review steps, sign-offs and any process that moves an item through steps.
 
 **You** define in PHP which steps and conditions a flow may use. **Your users** then design their own flows in the panel. They add steps with "+", drag them into order, add conditions, set reminders and try a flow out before saving it. A small runner then moves real items through a saved flow and fires events. Notifications, tasks and side effects stay in your app.
@@ -12,7 +10,7 @@ It is a standalone Filament plugin. It needs no other Banyan package and has no 
 
 > **Building a real process?** Read the **[usage guide](docs/guide.md)**. It walks through a complete, tested example (purchase requests). It covers matching approvers to your users, status, Approve and Request changes, "any / all / a number / every team" rules, what happens when something fails midway, the audit log, notifications and reminders.
 
-> **Where to change it:** the source lives in the Banyan monorepo at `packages/filament-flow-builder`. This repository is its published split. Open issues and pull requests against the [monorepo](https://github.com/BanyanCMS/banyan).
+> **Contributing:** this repository is the source of truth. Open [issues](https://github.com/BanyanCMS/filament-flow-builder/issues) and [pull requests](https://github.com/BanyanCMS/filament-flow-builder/pulls) here. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 
@@ -871,16 +869,21 @@ To report a security problem, read [SECURITY.md](SECURITY.md). Please report it 
 
 ## Developing the plugin
 
-The package carries its own Testbench app:
+This repository is standalone. You do not need the Banyan monorepo.
 
 ```bash
+git clone https://github.com/BanyanCMS/filament-flow-builder.git
+cd filament-flow-builder
 composer install
 composer serve      # http://127.0.0.1:8090/admin/purchase-flow, the workbench panel
 composer test       # Pest
 composer analyse    # PHPStan level 9
+composer format     # Pint
 ```
 
 The workbench panel (`workbench/`) uses the `PurchaseFlow` and `BudgetCheckStep` from `tests/Support`.
+
+Open issues and pull requests against **this** repository. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Roadmap
 
@@ -888,7 +891,7 @@ The workbench panel (`workbench/`) uses the `PurchaseFlow` and `BudgetCheckStep`
 2. **M2: Banyan runs on it.** ✅ Parallel review, presets, reminders, flow settings, "Test it as…", the host trait. Banyan's *Settings → Workflows* uses the plugin.
 3. **M2.5: richer testing.** ✅ Test mode on the canvas with decisions, explanations, warnings and the host's context.
 4. **M2.6: branches.** ✅ If / else with a path per answer, nested branches, drag between paths, test mode and runner follow the path.
-5. **M3: release.** A Packagist release and more built-in step types if useful (for example notify-only).
+5. **M3: release.** ✅ Packagist (`banyancms/filament-flow-builder`). More built-in step types if useful (for example notify-only).
 
 ## Licence
 
