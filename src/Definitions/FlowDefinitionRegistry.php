@@ -39,8 +39,13 @@ final class FlowDefinitionRegistry
     public function get(string $key): FlowDefinition
     {
         $class = $this->definitions[$key] ?? throw new InvalidArgumentException("No flow definition is registered as [{$key}].");
+        $definition = app()->make($class);
 
-        return app($class);
+        if (! $definition instanceof FlowDefinition) {
+            throw new InvalidArgumentException("[{$class}] is not a flow definition.");
+        }
+
+        return $definition;
     }
 
     /** @return array<string, class-string<FlowDefinition>> */
