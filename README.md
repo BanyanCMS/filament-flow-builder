@@ -1,16 +1,33 @@
 # Filament Flow Builder
 
-A visual, card-based **workflow builder for Filament v5**. Use it for approval chains, review steps, sign-offs and any process that moves an item through steps.
+[![Packagist Version](https://img.shields.io/packagist/v/banyancms/filament-flow-builder.svg?label=packagist)](https://packagist.org/packages/banyancms/filament-flow-builder)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![PHP](https://img.shields.io/badge/php-%5E8.3-777BB4.svg)](https://www.php.net/)
+[![Filament](https://img.shields.io/badge/filament-v5-f59e0b.svg)](https://filamentphp.com/)
+[![CI](https://github.com/BanyanCMS/filament-flow-builder/actions/workflows/ci.yml/badge.svg)](https://github.com/BanyanCMS/filament-flow-builder/actions/workflows/ci.yml)
 
-**You** define in PHP which steps and conditions a flow may use. **Your users** then design their own flows in the panel. They add steps with "+", drag them into order, add conditions, set reminders and try a flow out before saving it. A small runner then moves real items through a saved flow and fires events. Notifications, tasks and side effects stay in your app.
+<p align="center">
+  <img src="docs/images/social-cover.jpg" alt="Filament Flow Builder — card-based approval flows for Filament v5" width="100%">
+</p>
+
+Card-based **approval and workflow builder for Filament v5**. Define step types and conditions in PHP; let editors design approval chains, review steps and sign-offs in the panel — drag steps, add conditions, set reminders, test a flow, then run it.
+
+```bash
+composer require banyancms/filament-flow-builder
+php artisan filament:assets
+```
+
+**You** define which steps and conditions a flow may use. **Your users** design flows in the panel: add steps with "+", reorder them, branch with conditions, try a flow before saving. A small runner moves real items through a saved flow and fires events. Notifications, tasks and side effects stay in your app.
 
 ![The builder: Start, four steps (one of them conditional), Finish, and the settings panel of the selected step](docs/images/builder.png)
 
-It is a standalone Filament plugin. It needs no other Banyan package and has no database tables of its own. A flow is plain data that you store in a JSON column. It was extracted from [Banyan CMS](https://github.com/BanyanCMS/banyan), whose *Settings → Workflows* runs on it. Licensed **MIT**.
+Standalone Filament plugin — no other Banyan package, no database tables of its own. A flow is plain JSON you store. Extracted from [Banyan CMS](https://github.com/BanyanCMS/banyan) (*Settings → Workflows*). **MIT**.
 
-> **Building a real process?** Read the **[usage guide](docs/guide.md)**. It walks through a complete, tested example (purchase requests). It covers matching approvers to your users, status, Approve and Request changes, "any / all / a number / every team" rules, what happens when something fails midway, the audit log, notifications and reminders.
+> **Building a real process?** Read the **[usage guide](docs/guide.md)** (purchase requests): approvers, status, Approve / Request changes, any / all / count / every-team rules, mid-flight failures, audit log, notifications and reminders.
 
-> **Contributing:** this repository is the source of truth. Open [issues](https://github.com/BanyanCMS/filament-flow-builder/issues) and [pull requests](https://github.com/BanyanCMS/filament-flow-builder/pulls) here. See [CONTRIBUTING.md](CONTRIBUTING.md).
+> **Contributing:** this repository is the source of truth. Open [issues](https://github.com/BanyanCMS/filament-flow-builder/issues) and [pull requests](https://github.com/BanyanCMS/filament-flow-builder/pulls) here — see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+**Social / SEO image:** [`docs/images/social-cover.jpg`](docs/images/social-cover.jpg) (1280×720). Set it as the GitHub **Social preview** under *Settings → General → Social preview* so repo links show this cover on X, LinkedIn, Slack and Discord.
 
 ---
 
